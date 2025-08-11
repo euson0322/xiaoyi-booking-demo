@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小毅旅拍｜预约与支付 Demo（本地版 v2）</title>
+  <style>
+    :root { --bg:#f6f7f9; --fg:#111; --muted:#666; --card:#fff; --line:#eaecef; --accent:#111; }
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+    .wrap{max-width:1000px;margin:24px auto;padding:0 16px}
+    .h1{font-size:28px;font-weight:700;margin:8px 0 6px}
+    .p{color:var(--muted);margin:0 0 16px}
+    .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 16px}
+    .step{background:#fff;border-radius:16px;padding:10px 12px;text-align:center;border:1px solid var(--line)}
+    .step.on{background:#111;color:#fff}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+    .grid{display:grid;gap:12px}
+    .g2{grid-template-columns:repeat(2,1fr)}
+    .g3{grid-template-columns:repeat(3,1fr)}
+    @media (max-width:800px){.g2,.g3{grid-template-columns:1fr}}
+    label{font-size:12px;color:var(--muted)}
+    select,input,button,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:inherit}
+    button{background:#111;color:#fff;cursor:pointer}
+    button.ghost{background:#fff;color:#111;border:1px solid var(--line)}
+    .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+    .price{font-size:24px;font-weight:700}
+    .tabs{display:flex;gap:8px;margin-bottom:8px}
+    .tab{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer}
+    .tab.on{background:#111;color:#fff}
+    .qrbox{aspect-ratio:1/1;border:1px dashed #999;border-radius:12px;display:flex;align-items:center;justify-content:center}
+    .note{font-size:12px;color:#888}
+    .list{font-size:13px;color:#555;margin-left:16px}
+    .muted{color:#666}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="h1">小毅旅拍｜预约与支付 Demo（本地版 v2）</div>
+  <p class="p">规则已按你新价单更新：人数可选 1–20；3 人及以上按人头计价。支付入口演示为「TNG eWallet / Alipay」。本页面仅为演示，不会真实扣款。</p>
+
+  <div class="steps">
+    <div id="s1" class="step on">步骤 1</div>
+    <div id="s2" class="step">步骤 2</div>
+    <div id="s3" class="step">步骤 3</div>
+  </div>
+
+  <div id="step1" class="card">
+    <div class="grid g2">
+      <div class="grid">
+        <label>选择套餐</label>
+        <select id="pkg">
+          <option value="full_glam">全套服化（含化妆）</option>
+          <option value="style_only">发型造型（无化妆）</option>
+        </select>
+        <label>人数</label>
+        <select id="people"></select>
+        <div id="includes" class="note"></div>
+      </div>
+      <div class="grid">
+        <div class="price" id="price">RM 360</div>
+        <div class="muted" id="duration">预计时长：1 小时</div>
+        <button id="to2">选择日期与时段</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="step2" class="card" style="display:none">
+    <div class="grid g3">
+      <div class="grid">
+        <label>拍摄日期（北京时间）</label>
+        <input type="date" id="date">
+      </div>
+      <div class="grid">
+        <label>可选时段</label>
+        <select id="slot">
+          <option value="">选择时段</option>
+          <option>10:00</option><option>11:30</option><option>13:30</option>
+          <option>15:00</option><option>16:30</option><option>18:00</option>
+        </select>
+      </div>
+      <div class="grid">
+        <label>联系人姓名</label>
+        <input id="name" placeholder="中文名/英文名">
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="grid">
+        <label>微信/手机</label>
+        <input id="wechat" placeholder="便于联系确认">
+      </div>
+      <div class="grid" style="grid-column: span 2;">
+        <label>备注/参考链接</label>
+        <input id="notes" placeholder="可贴图床链接或需求关键词">
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="price" id="price2">RM 360</div>
+      <div class="row">
+        <button class="ghost" id="back1">上一步</button>
+        <button id="to3">去支付</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="step3" class="card" style="display:none">
+    <div class="row">
+      <div>
+        <div style="font-weight:700" id="orderNo">订单号</div>
+        <div class="note" id="summary">-</div>
+      </div>
+      <div class="price" id="price3">RM 360</div>
+    </div>
+
+    <div class="tabs" style="margin-top:8px">
+      <div class="tab on" data-tab="tng">TNG eWallet / Alipay（演示）</div>
+      <div class="tab" data-tab="card">卡/PayPal（占位）</div>
+      <div class="tab" data-tab="wechat">微信（占位）</div>
+    </div>
+
+    <div id="tab-tng">
+      <div class="grid g2">
+        <div class="qrbox" id="qrbox">二维码生成中...</div>
+        <div class="grid">
+          <div style="font-weight:600">打开 TNG 或 支付宝 → 扫码支付（演示）</div>
+          <ul class="list">
+            <li>二维码仅为演示，不会扣款。</li>
+            <li>支付成功后将“模拟”锁定档期并显示成功提示。</li>
+            <li>15 分钟未支付将自动释放（演示逻辑）。</li>
+          </ul>
+          <div class="row" style="margin-top:8px">
+            <button id="markPaid">我已完成支付（演示）</button>
+            <button class="ghost" id="back2">返回修改</button>
+          </div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:8px">* 上线版将接 TNG 商户支付（支持与支付宝互通，以官方开通结果为准）。</div>
+    </div>
+
+    <div id="tab-card" style="display:none">
+      <div class="note">上线时对接 Stripe/PayPal 真正收款；此处为占位说明。</div>
+    </div>
+
+    <div id="tab-wechat" style="display:none">
+      <div class="note">可接微信当面付/JSAPI；需主体与资质评估（方向 B 时启用）。</div>
+    </div>
+  </div>
+
+  <p class="note">温馨提示：本地演示页面，无需服务器。打开文件即可体验。</p>
+</div>
+
+<script>
+// 价单：1/2人为固定总价；3+ 按人头价
+const PRICING = {
+  full_glam: { // 含化妆
+    name: "全套服化（含化妆）",
+    per3plus: 288, // RM/人
+    fixed: {1:360, 2:580}
+  },
+  style_only: { // 无化妆
+    name: "发型造型（无化妆）",
+    per3plus: 230, // RM/人
+    fixed: {1:300, 2:500}
+  }
+};
+
+// 补充信息：时长与精修
+function calcDuration(people) {
+  if (people >= 5) return "1.5 小时";
+  return "1 小时";
+}
+function retouchInfo(pkgKey, people){
+  if (people >= 5) return "精修：12 张（整组）";
+  if (people === 1) return "精修：6 张/人";
+  if (people === 2) return "精修：8 张/人";
+  return "精修：9 张/人";
+}
+
+const el = id => document.getElementById(id);
+let step = 1;
+let orderId = "YUE-" + String(Date.now()).slice(-6);
+
+// 填充人数 1..20
+(function(){
+  const sel = el("people");
+  for(let i=1;i<=20;i++){
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = i + " 人";
+    sel.appendChild(opt);
+  }
+})();
+
+function calcPrice(){
+  const pkg = el("pkg").value;
+  const people = parseInt(el("people").value || "1", 10);
+  const p = PRICING[pkg];
+  if (people === 1 || people === 2) return p.fixed[people];
+  return p.per3plus * people;
+}
+
+function updateIncludes(){
+  const pkg = el("pkg").value;
+  const people = parseInt(el("people").value || "1", 10);
+  const dura = calcDuration(people);
+  el("includes").innerText = PRICING[pkg].name + "｜" + retouchInfo(pkg, people);
+  el("duration").innerText = "预计时长：" + dura;
+}
+
+function updatePrice(){
+  const people = parseInt(el("people").value || "1", 10);
+  const pkg = el("pkg").value;
+  const price = calcPrice();
+  let displayPrice = "RM " + price;
+  if (people >= 3) {
+    const unit = PRICING[pkg].per3plus;
+    displayPrice = "RM " + unit + " × " + people + " = RM " + price;
+  }
+  el("price").innerText = displayPrice;
+  el("price2").innerText = displayPrice;
+  el("price3").innerText = displayPrice;
+  updateIncludes();
+}
+
+function goto(n){
+  step = n;
+  ["step1","step2","step3"].forEach((id,i)=>{
+    el(id).style.display = (i+1===n) ? "" : "none";
+  });
+  ["s1","s2","s3"].forEach((id,i)=>{
+    el(id).classList.toggle("on", i+1===n);
+  });
+}
+
+function genQR(){
+  const payload = {
+    orderId,
+    merchant: "YUE TRAVEL 小毅旅拍",
+    gateway: "TNG eWallet / Alipay (DEMO)",
+    amountMYR: calcPrice(),
+    currency: "MYR",
+    pkg: PRICING[el("pkg").value].name,
+    date: el("date").value,
+    slot: el("slot").value,
+    name: el("name").value,
+    people: el("people").value,
+    ts: new Date().toISOString()
+  };
+  const box = el("qrbox");
+  box.innerHTML = "";
+  const canvas = document.createElement("canvas");
+  box.appendChild(canvas);
+  QRCode.toCanvas(canvas, JSON.stringify(payload), { width: box.clientWidth - 40 }, function (error) {
+    if (error) box.innerText = "二维码生成失败";
+  });
+}
+
+
+function updateSummary(){
+  const pkgKey = el("pkg").value;
+  const pkgName = PRICING[pkgKey].name;
+  const people = parseInt(el("people").value || "1", 10);
+  const unit = PRICING[pkgKey].per3plus;
+  const total = calcPrice();
+  el("orderNo").innerText = "订单号 " + orderId;
+  let base = pkgName + " · " + people + "人 · " + el("date").value + " " + el("slot").value + "（北京时间）";
+  if (people >= 3) {
+    base += " \n单价明细：RM " + unit + " × " + people + " = RM " + total;
+  }
+  el("summary").innerText = base;
+}
+
+
+function tabs(){
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+      t.classList.add("on");
+      const v = t.dataset.tab;
+      ["tng","card","wechat"].forEach(name=>{
+        el("tab-"+name).style.display = (name===v) ? "" : "none";
+      });
+    });
+  });
+}
+
+el("pkg").addEventListener("change", updatePrice);
+el("people").addEventListener("change", updatePrice);
+updatePrice();
+
+el("to2").addEventListener("click", ()=> goto(2));
+el("back1").addEventListener("click", ()=> goto(1));
+el("to3").addEventListener("click", ()=>{
+  if(!el("date").value || !el("slot").value || !el("name").value){
+    alert("请把日期/时段/姓名填写完整");
+    return;
+  }
+  orderId = "YUE-" + String(Date.now()).slice(-6);
+  updateSummary();
+  goto(3);
+  setTimeout(genQR, 50);
+});
+el("back2").addEventListener("click", ()=> goto(2));
+el("markPaid").addEventListener("click", ()=>{
+  alert("模拟：已收到支付回调，订单确认成功！\n已锁定档期，并将发送确认邮件（演示）。");
+});
+
+tabs();
+</script>
+</body>
+</html>
